@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escrow DApp - Enhanced</title>
+    <style>
+        :root {
+            --bg: #C0C0C0;
+            --fg: #000000;
+            --muted: #808080;
+
+            --blue: #0000FF;
+            --red: #FF0000;
+            --yellow: #FFFF00;
+            --green: #00AA00;
+
+            --border-light: #FFFFFF;
+            --border-dark: #808080;
+            --border-deep: #404040;
+
+            --titlebar-start: #000080;
+            --titlebar-end: #1084D0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        ::selection {
+            background: #000080;
+            color: #FFFFFF;
+        }
+
+        body {
+            font-family: "MS Sans Serif", "Segoe UI", Tahoma, sans-serif;
+            background-color: var(--bg);
+            background-image:
+                linear-gradient(45deg, #b8b8b8 25%, transparent 25%),
+                linear-gradient(-45deg, #b8b8b8 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #b8b8b8 75%),
+                linear-gradient(-45deg, transparent 75%, #b8b8b8 75%);
+            background-size: 4px 4px;
+            background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+            color: var(--fg);
+            padding: 16px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            font-family: "Arial Black", Impact, sans-serif;
+            font-size: 48px;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 0 #808080;
+            animation: rainbow 4s linear infinite;
+        }
+
+        .header p {
+            font-family: "Courier New", monospace;
+            font-size: 14px;
+        }
+
+        @keyframes rainbow {
+            0% {
+                color: #ff0000;
+            }
+
+            17% {
+                color: #ff8000;
+            }
+
+            33% {
+                color: #ffff00;
+            }
+
+            50% {
+                color: #00ff00;
+            }
+
+            67% {
+                color: #0080ff;
+            }
+
+            83% {
+                color: #8000ff;
+            }
+
+            100% {
+                color: #ff0000;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .header h1 {
+                animation: none;
+                color: #ff0000;
+            }
+        }
+
+        .connection-panel,
+        .contract-input-section,
+        .escrow-details,
+        .reset-section,
+        .role-card,
+        .countdown-timer {
+            background: var(--bg);
+            border: 2px solid;
+            border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+            box-shadow:
+                inset -1px -1px 0 var(--border-deep),
+                inset 1px 1px 0 #dfdfdf;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .role-card h2,
+        .escrow-details h2,
+        .reset-section h2 {
+            background: linear-gradient(to right, var(--titlebar-start), var(--titlebar-end));
+            color: #FFFFFF;
+            font-family: "Arial Black", Impact, sans-serif;
+            font-size: 20px;
+            padding: 6px 10px;
+            margin: -12px -12px 12px -12px;
+        }
+
+        .info-item {
+            background: #FFFFFF;
+            border: 2px solid;
+            border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+            box-shadow:
+                inset 1px 1px 0 var(--border-deep),
+                inset -1px -1px 0 #dfdfdf;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .info-item label {
+            font-size: 11px;
+            font-family: "Courier New", monospace;
+            text-transform: uppercase;
+        }
+
+        .value {
+            font-family: "Courier New", monospace;
+            font-size: 12px;
+        }
+
+        button {
+            font-family: "MS Sans Serif", sans-serif;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: var(--bg);
+            border: 2px solid;
+            border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+            box-shadow:
+                inset -1px -1px 0 var(--border-deep),
+                inset 1px 1px 0 #dfdfdf;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+
+        button:active {
+            border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+            box-shadow:
+                inset 1px 1px 0 var(--border-deep),
+                inset -1px -1px 0 #dfdfdf;
+            transform: translate(1px, 1px);
+        }
+
+        button:focus-visible {
+            outline: 2px dotted #000000;
+            outline-offset: 2px;
+        }
+
+        
+        .connect-btn {
+            background: var(--green);
+            color: #FFFFFF;
+        }
+
+        .disconnect-btn {
+            background: var(--red);
+            color: #FFFFFF;
+        }
+
+        .btn-approve {
+            background: var(--yellow);
+            color: #000000;
+        }
+
+        .btn-release {
+            background: var(--green);
+            color: #FFFFFF;
+        }
+
+        .btn-refund {
+            background: var(--red);
+            color: #FFFFFF;
+        }
+
+        .btn-refresh {
+            background: var(--blue);
+            color: #FFFFFF;
+        }
+
+        .contractAddress {
+            width: 60%;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 16px;
+            padding: 4px 6px;
+
+
+            
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+    
+        input {
+            font-family: "MS Sans Serif", sans-serif;
+            font-size: 14px;
+            background: #FFFFFF;
+            border: 2px solid;
+            border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+            box-shadow:
+                inset 1px 1px 0 var(--border-deep),
+                inset -1px -1px 0 #dfdfdf;
+            padding: 4px;
+        }
+
+        .countdown-display {
+            background: #000000;
+            color: #00FF00;
+            font-family: "Courier New", monospace;
+            font-size: 28px;
+            padding: 8px;
+            border: 2px inset #808080;
+        }
+
+        .account-badge {
+            background: var(--yellow);
+            color: #000000;
+            font-family: "Courier New", monospace;
+            padding: 2px 6px;
+            animation: pulse-glow 1.5s ease-in-out infinite;
+        }
+
+        .account-badge:empty {
+            display: none;
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        a {
+            color: #0000FF;
+            text-decoration: underline;
+        }
+
+        a:hover {
+            color: #FF0000;
+        }
+
+        a:visited {
+            color: #800080;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1> Escrow Contract</h1>
+        <p> This agreement holds the buyer’s funds and releases them to the seller only after the inspector approves.
+        </p>
+    </div>
+
+    <div class="connection-panel">
+        <button class="connect-btn" id="connect-btn" onclick="connectWallet()">🦊 Connect MetaMask</button>
+        <button class="disconnect-btn" id="disconnect-btn" onclick="disconnectWallet()" style="display:none;">
+            Disconnect Wallet</button>
+        <div id="account-info" class="account-info">
+            <strong>Connected Account:</strong> <span id="account-address"></span>
+            <span id="role-badge" class="account-badge"></span>
+            <br><br>
+            <strong>Network:</strong> <span id="network-info"></span>
+            <br>
+            <strong>Balance:</strong> <span id="balance"></span> ETH
+        </div>
+    </div>
+
+    <div id="contract-section" class="contract-input-section" style="display:none;">
+        <h2>📋 Load Contract</h2>
+        <input type="text" id="contractAddress" class="contractAddress"
+            placeholder="Enter Escrow Contract Address (0x...)">
+        <button class="load-btn" onclick="loadContract()">Load Contract</button>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div id="main-content" style="display:none;">
+        <div id="countdown-section" class="countdown-timer">
+            <h3>⏰ Time Until Refund Available</h3>
+            <div class="countdown-display" id="countdown">--:--:--</div>
+            <p style="margin-top: 10px; font-size: 14px;">Deadline: <span id="deadline-date"></span></p>
+        </div>
+
+        <div class="escrow-details">
+            <h2>Escrow Overview</h2>
+            <div class="detail-grid">
+                <div class="info-item">
+                    <label>💰 Original Escrow Amount</label>
+                    <div class="value" id="escrow-amount">-</div>
+                </div>
+                <div class="info-item">
+                    <label>💵 Remaining Balance</label>
+                    <div class="value" id="remaining-balance">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <!-- Buyer Card -->
+            <div class="role-card buyer" id="buyer-card">
+                <h2>💰 Buyer Role</h2>
+                <div class="info-item">
+                    <label>Buyer Address</label>
+                    <div class="value" id="buyer-address">-</div>
+                </div>
+                <div class="info-item">
+                    <label>Your Role Status</label>
+                    <div class="value" id="buyer-status">Not connected as buyer</div>
+                </div>
+
+                <!-- Custom Amount Input -->
+                <div class="amount-input-group">
+                    <label>💸 Custom Release Amount</label>
+                    <div class="amount-input-wrapper">
+                        <input type="number" id="release-amount" placeholder="0.5" step="0.01" min="0.01">
+                        <span>ETH</span>
+                    </div>
+                    <div class="quick-amount-buttons">
+                        <button class="quick-btn" onclick="setQuickAmount(0.1)">0.1 ETH</button>
+                        <button class="quick-btn" onclick="setQuickAmount(0.5)">0.5 ETH</button>
+                        <button class="quick-btn" onclick="setQuickAmount(1.0)">1.0 ETH</button>
+                        <button class="quick-btn" onclick="setMaxAmount()">Max</button>
+                        <button class="quick-btn" onclick="setHalfAmount()">Half</button>
+                        <button class="quick-btn" onclick="clearAmount()">Clear</button>
+                    </div>
+                </div>
+
+                <button class="action-btn btn-release" onclick="releaseCustomAmount()" id="release-btn">
+                    💸 Release Custom Amount
+                </button>
+                <button class="action-btn btn-release" onclick="releaseAll()" id="release-all-btn"
+                    style="background: #2196F3;">
+                    💰 Release All Remaining Funds
+                </button>
+                <button class="action-btn btn-refund" onclick="refund()" id="refund-btn">
+                    🔙 Request Full Refund
+                </button>
+                <p style="font-size: 12px; color: #666; margin-top: 10px;">
+                    ℹ️ You can release funds in parts or all at once after approval
+                </p>
+            </div>
+
+            <!-- Seller Card -->
+            <div class="role-card seller" id="seller-card">
+                <h2>🏪 Seller Role</h2>
+                <div class="info-item">
+                    <label>Seller Address</label>
+                    <div class="value" id="seller-address">-</div>
+                </div>
+                <div class="info-item">
+                    <label>Your Role Status</label>
+                    <div class="value" id="seller-status">Not connected as seller</div>
+                </div>
+                <div class="info-item">
+                    <label>Total Payment Remaining</label>
+                    <div class="value" id="seller-payment">-</div>
+                </div>
+                <p style="font-size: 12px; color: #666; margin-top: 10px;">
+                    ℹ️ Seller receives funds when buyer releases them (can be partial)
+                </p>
+            </div>
+
+            <!-- Inspector Card -->
+            <div class="role-card inspector" id="inspector-card">
+                <h2>🔍 Inspector Role</h2>
+                <div class="info-item">
+                    <label>Inspector Address</label>
+                    <div class="value" id="inspector-address">-</div>
+                </div>
+                <div class="info-item">
+                    <label>Your Role Status</label>
+                    <div class="value" id="inspector-status">Not connected as inspector</div>
+                </div>
+                <button class="action-btn btn-approve" onclick="approve()" id="approve-btn">
+                    ✅ Approve Escrow
+                </button>
+                <p style="font-size: 12px; color: #666; margin-top: 10px;">
+                    ℹ️ Inspector must approve before buyer can release funds
+                </p>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="action-btn btn-refresh" onclick="refreshAll()" style="max-width: 300px; margin: 0 auto;">
+                🔄 Refresh All Data
+            </button>
+        </div>
+
+        <!-- Reset Section -->
+        <div class="reset-section" id="reset-section" style="display:none;">
+            <h2>🔄 Escrow Completed!</h2>
+            <p style="margin: 15px 0; color: #666;">
+                This escrow has been completed. You can deploy a new contract to test again.
+            </p>
+            <button class="reset-btn" onclick="resetForNewContract()">
+                🚀 Start New Escrow Contract
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { ethers } from './node_modules/ethers/dist/ethers.esm.js';
+        window.ethers = ethers;
+
+        // UPDATED ABI with new functions
+        const CONTRACT_ABI = [
+            "function buyer() view returns (address)",
+            "function seller() view returns (address)",
+            "function inspector() view returns (address)",
+            "function amount() view returns (uint256)",
+            "function deadline() view returns (uint256)",
+            "function isApproved() view returns (bool)",
+            "function isReleased() view returns (bool)",
+            "function isCompleted() view returns (bool)",
+            "function isRefunded() view returns (bool)",
+            "function getRemainingBalance() view returns (uint256)",
+            "function getTimeRemaining() view returns (uint256)",
+            "function isDeadlinePassed() view returns (bool)",
+            "function approve()",
+            "function release(uint256 _amount)",
+            "function releaseAll()",
+            "function refund()"
+        ];
+
+        let provider;
+        let signer;
+        let contract;
+        let userAddress;
+        let currentRole = 'other';
+        let countdownInterval;
+        let deadlineTimestamp;
+
+        window.connectWallet = async function () {
+            if (typeof window.ethereum === 'undefined') {
+                showMessage('Please install MetaMask!', 'error');
+                return;
+            }
+
+            try {
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+                userAddress = await signer.getAddress();
+
+                const network = await provider.getNetwork();
+
+                if (network.chainId !== 31337) {
+                    showMessage('⚠️ Please switch to "Hardhat Local" network', 'error');
+                    return;
+                }
+
+                const balance = await provider.getBalance(userAddress);
+
+                document.getElementById('account-address').textContent = userAddress;
+                document.getElementById('network-info').textContent = `Hardhat Local (Chain ID: ${network.chainId})`;
+                document.getElementById('balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(4);
+                document.getElementById('account-info').classList.add('active');
+                document.getElementById('contract-section').style.display = 'block';
+
+                // Hide connect button, show disconnect button
+                document.getElementById('connect-btn').style.display = 'none';
+                document.getElementById('disconnect-btn').style.display = 'inline-block';
+
+                showMessage('✅ Wallet connected!', 'success');
+
+                if (window.contract) {
+                    await updateRoleInfo();
+                }
+
+            } catch (error) {
+                console.error('Connection error:', error);
+                showMessage('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        window.disconnectWallet = function () {
+            // Clear all state
+            provider = null;
+            signer = null;
+            contract = null;
+            userAddress = null;
+            currentRole = 'other';
+
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+
+            // Reset UI
+            document.getElementById('account-info').classList.remove('active');
+            document.getElementById('account-address').textContent = '';
+            document.getElementById('network-info').textContent = '';
+            document.getElementById('balance').textContent = '';
+            document.getElementById('role-badge').style.display = 'none';
+
+            document.getElementById('contract-section').style.display = 'none';
+            document.getElementById('main-content').style.display = 'none';
+
+            document.getElementById('connect-btn').style.display = 'inline-block';
+            document.getElementById('disconnect-btn').style.display = 'none';
+            document.getElementById('contractAddress').value = '';
+
+            showMessage('👋 Wallet disconnected', 'info');
+        }
+
+        window.loadContract = async function () {
+            const address = document.getElementById('contractAddress').value.trim();
+
+            if (!address || !address.startsWith('0x') || address.length !== 42) {
+                showMessage('⚠️ Invalid contract address', 'error');
+                return;
+            }
+
+            try {
+                contract = new ethers.Contract(address, CONTRACT_ABI, signer);
+                window.contract = contract;
+
+                await refreshAll();
+
+                const deadline = await contract.deadline();
+                deadlineTimestamp = Number(deadline) * 1000; // Convert to milliseconds
+
+                document.getElementById('main-content').style.display = 'block';
+                startCountdown();
+
+                showMessage('✅ Contract loaded!', 'success');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        window.refreshAll = async function () {
+            if (!window.contract) return;
+
+            try {
+                const [buyer, seller, inspector, amount, deadline, isApproved, isReleased,
+                    isRefunded, isCompleted, remainingBalance] =
+                    await Promise.all([
+                        contract.buyer(),
+                        contract.seller(),
+                        contract.inspector(),
+                        contract.amount(),
+                        contract.deadline(),
+                        contract.isApproved(),
+                        contract.isReleased(),
+                        contract.isRefunded(),
+                        contract.isCompleted(),
+                        contract.getRemainingBalance()
+                    ]);
+
+                document.getElementById('escrow-amount').textContent = ethers.utils.formatEther(amount) + ' ETH';
+                document.getElementById('remaining-balance').textContent = ethers.utils.formatEther(remainingBalance) + ' ETH';
+                document.getElementById('deadline-date').textContent = new Date(deadline * 1000).toLocaleString();
+
+                document.getElementById('buyer-address').textContent = buyer;
+                document.getElementById('seller-address').textContent = seller;
+                document.getElementById('inspector-address').textContent = inspector;
+                document.getElementById('seller-payment').textContent = ethers.utils.formatEther(remainingBalance) + ' ETH';
+
+                // Show reset section if completed
+                if (isCompleted) {
+                    document.getElementById('reset-section').style.display = 'block';
+                }
+
+                await updateRoleInfo();
+
+            } catch (error) {
+                console.error('Refresh error:', error);
+                showMessage('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function updateRoleInfo() {
+            if (!window.contract || !userAddress) return;
+
+            const buyer = await contract.buyer();
+            const seller = await contract.seller();
+            const inspector = await contract.inspector();
+            const isCompleted = await contract.isCompleted();
+            const isApproved = await contract.isApproved();
+
+            document.querySelectorAll('.role-card').forEach(card => {
+                card.classList.remove('highlight-active');
+            });
+
+            const roleBadge = document.getElementById('role-badge');
+
+            if (userAddress.toLowerCase() === buyer.toLowerCase()) {
+                currentRole = 'buyer';
+                roleBadge.textContent = '💰 BUYER';
+                roleBadge.className = 'account-badge badge-buyer';
+                roleBadge.style.display = 'inline-block';
+                document.getElementById('buyer-card').classList.add('highlight-active');
+                document.getElementById('buyer-status').textContent = '✅ You are the buyer';
+
+                document.getElementById('release-btn').disabled = isCompleted || !isApproved;
+                document.getElementById('release-all-btn').disabled = isCompleted || !isApproved;
+                document.getElementById('refund-btn').disabled = isCompleted || isApproved;
+
+            } else if (userAddress.toLowerCase() === seller.toLowerCase()) {
+                currentRole = 'seller';
+                roleBadge.textContent = '🏪 SELLER';
+                roleBadge.className = 'account-badge badge-seller';
+                roleBadge.style.display = 'inline-block';
+                document.getElementById('seller-card').classList.add('highlight-active');
+                document.getElementById('seller-status').textContent = '✅ You are the seller';
+
+                document.getElementById('release-btn').disabled = true;
+                document.getElementById('release-all-btn').disabled = true;
+                document.getElementById('refund-btn').disabled = true;
+
+            } else if (userAddress.toLowerCase() === inspector.toLowerCase()) {
+                currentRole = 'inspector';
+                roleBadge.textContent = '🔍 INSPECTOR';
+                roleBadge.style.display = 'inline-block';
+                roleBadge.className = 'account-badge badge-inspector';
+                document.getElementById('inspector-card').classList.add('highlight-active');
+                document.getElementById('inspector-status').textContent = '✅ You are the inspector';
+
+                document.getElementById('approve-btn').disabled = isCompleted || isApproved;
+                document.getElementById('release-btn').disabled = true;
+                document.getElementById('release-all-btn').disabled = true;
+                document.getElementById('refund-btn').disabled = true;
+
+            } else {
+                currentRole = 'other';
+                roleBadge.textContent = '👤 OBSERVER';
+                roleBadge.className = 'account-badge badge-other';
+                roleBadge.style.display = 'inline-block';
+
+                document.getElementById('buyer-status').textContent = '⚠️ Not buyer';
+                document.getElementById('seller-status').textContent = '⚠️ Not seller';
+                document.getElementById('inspector-status').textContent = '⚠️ Not inspector';
+
+                document.getElementById('approve-btn').disabled = true;
+                document.getElementById('release-btn').disabled = true;
+                document.getElementById('release-all-btn').disabled = true;
+                document.getElementById('refund-btn').disabled = true;
+
+            }
+
+            if (currentRole !== 'buyer') {
+                document.getElementById('buyer-status').textContent = '⚠️ Switch to buyer';
+            }
+            if (currentRole !== 'seller') {
+                document.getElementById('seller-status').textContent = '⚠️ Switch to seller';
+            }
+            if (currentRole !== 'inspector') {
+                document.getElementById('inspector-status').textContent = '⚠️ Switch to inspector';
+            }
+        }
+
+        async function startCountdown() {
+            if (countdownInterval) clearInterval(countdownInterval);
+
+            countdownInterval = setInterval(async () => {
+                const now = Date.now();
+                const diff = Math.max(0, Math.floor((deadlineTimestamp - now) / 1000));
+
+                const countdownEl = document.getElementById('countdown');
+                const countdownSection = document.getElementById('countdown-section');
+
+                if (window.contract) {
+                    try {
+                        const isCompleted = await contract.isCompleted();
+                        if (isCompleted) {
+                            countdownEl.textContent = 'COMPLETED - Escrow Finished';
+                            countdownSection.classList.add('countdown-expired');
+                            clearInterval(countdownInterval);
+                            return;
+                        }
+                    } catch (error) {
+                        console.error('Error checking completion status:', error);
+                    }
+                }
+                
+
+                if (diff <= 0) {
+                    countdownEl.textContent = 'EXPIRED - Refund Available';
+                    countdownSection.classList.add('countdown-expired');
+                    clearInterval(countdownInterval);
+                    return;
+                }
+
+                const hours = Math.floor(diff / 3600);
+                const minutes = Math.floor((diff % 3600) / 60);
+                const seconds = diff % 60;
+
+                countdownEl.textContent =
+                    `${String(hours).padStart(2, '0')}:` +
+                    `${String(minutes).padStart(2, '0')}:` +
+                    `${String(seconds).padStart(2, '0')}`;
+
+                countdownSection.classList.remove('countdown-expired');
+            }, 1000);
+        }
+
+        // Amount helper functions
+        window.setQuickAmount = function (amount) {
+            document.getElementById('release-amount').value = amount;
+        }
+
+        window.setMaxAmount = async function () {
+            if (!window.contract) return;
+            const balance = await contract.getRemainingBalance();
+            document.getElementById('release-amount').value = ethers.utils.formatEther(balance);
+        }
+
+        window.setHalfAmount = async function () {
+            if (!window.contract) return;
+            const balance = await contract.getRemainingBalance();
+            const half = balance.div(2);
+            document.getElementById('release-amount').value = ethers.utils.formatEther(half);
+        }
+
+        window.clearAmount = function () {
+            document.getElementById('release-amount').value = '';
+        }
+
+        // Release custom amount
+        window.releaseCustomAmount = async function () {
+            if (!window.contract) return;
+
+            const amountStr = document.getElementById('release-amount').value;
+            if (!amountStr || parseFloat(amountStr) <= 0) {
+                showMessage('⚠️ Please enter a valid amount', 'error');
+                return;
+            }
+
+            try {
+                const amount = ethers.utils.parseEther(amountStr);
+                showMessage('⏳ Releasing ' + amountStr + ' ETH...', 'info');
+                const tx = await contract.release(amount);
+                showMessage('⏳ Waiting for confirmation...', 'info');
+                await tx.wait();
+                showMessage('✅ Released ' + amountStr + ' ETH successfully!', 'success');
+                document.getElementById('release-amount').value = '';
+                await refreshAll();
+            } catch (error) {
+                handleError(error);
+            }
+        }
+
+        // Release all remaining
+        window.releaseAll = async function () {
+            if (!window.contract) return;
+
+            try {
+                showMessage('⏳ Releasing all remaining funds...', 'info');
+                const tx = await contract.releaseAll();
+                showMessage('⏳ Waiting for confirmation...', 'info');
+                await tx.wait();
+                showMessage('✅ All funds released successfully!', 'success');
+                await refreshAll();
+            } catch (error) {
+                handleError(error);
+            }
+        }
+
+        window.approve = async function () {
+            if (!window.contract) return;
+
+            try {
+                showMessage('⏳ Approving escrow...', 'info');
+                const tx = await contract.approve();
+                showMessage('⏳ Waiting for confirmation...', 'info');
+                await tx.wait();
+                showMessage('✅ Escrow approved!', 'success');
+                await refreshAll();
+            } catch (error) {
+                handleError(error);
+            }
+        }
+
+        window.refund = async function () {
+            if (!window.contract) return;
+
+            try {
+                showMessage('⏳ Processing refund...', 'info');
+                const tx = await contract.refund();
+                showMessage('⏳ Waiting for confirmation...', 'info');
+                await tx.wait();
+                showMessage('✅ Refund completed!', 'success');
+                await refreshAll();
+            } catch (error) {
+                handleError(error);
+            }
+        }
+
+        // Reset for new contract
+        window.resetForNewContract = function () {
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+    }
+    
+    contract = null;
+    window.contract = null;
+    currentRole = 'other';
+    deadlineTimestamp = null;
+    
+    const roleBadge = document.getElementById('role-badge');
+    roleBadge.textContent = '';
+    roleBadge.className = 'account-badge';
+    roleBadge.style.display = 'none';
+    
+    document.getElementById('main-content').style.display = 'none';
+    document.getElementById('reset-section').style.display = 'none';
+    
+    document.getElementById('contractAddress').value = '';
+    
+    document.getElementById('contract-section').style.display = 'block';
+    
+    showMessage('ℹ️ Enter a new contract address to load', 'info');
+}
+
+        function handleError(error) {
+            console.error('Error:', error);
+            if (error.code === 4001) {
+                showMessage('❌ Transaction rejected', 'error');
+            } else if (error.message) {
+                showMessage('❌ ' + error.message, 'error');
+            } else {
+                showMessage('❌ Transaction failed', 'error');
+            }
+        }
+
+        function showMessage(msg, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = msg;
+            messageDiv.className = 'message ' + type + ' active';
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.classList.remove('active');
+                }, 5000);
+            }
+        }
+
+        if (window.ethereum) {
+            window.ethereum.on('accountsChanged', async function (accounts) {
+                if (accounts.length > 0) {
+                    userAddress = accounts[0];
+                    await connectWallet();
+                }
+            });
+
+            window.ethereum.on('chainChanged', function () {
+                window.location.reload();
+            });
+        }
+
+        console.log('Enhanced Escrow DApp initialized');
+    </script>
+</body>
+
+</html>
